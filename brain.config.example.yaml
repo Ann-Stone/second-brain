@@ -1,0 +1,85 @@
+# brain.config.example.yaml — copy to brain.config.yaml (git-ignored) and edit for your machine.
+#
+# The single authoritative declaration of WHAT the brain watches. Sources are opt-in: only roots
+# listed here are ever read. Anything outside every root, or matching .brainignore, is ignored.
+#
+# ── Engine vs vault ─────────────────────────────────────────────────────────────────────────
+# This repo is the ENGINE (publishable code). Your KNOWLEDGE (domains/, global/, activity/) is the
+# VAULT, which can live OUTSIDE this repo so the engine stays shareable and the knowledge private.
+# Point the engine at an external vault by writing its absolute path into a git-ignored `.brain-vault`
+# file at the repo root (one line), or by exporting $BRAIN_VAULT. With neither, the vault defaults to
+# this repo dir (in-place mode). Tip: put the vault in a NON-TCC location (a home-root folder like
+# ~/my-vault), NOT under ~/Documents, ~/Desktop, or ~/Downloads — macOS blocks background (launchd)
+# jobs from reading those, which would break the scheduled bot and nightly consolidation.
+
+version: 1
+
+# Commit identities that count as "my work" for the noise filter (Axis 1: ownership).
+# A branch session with zero commits authored by these emails is treated as review noise.
+identity:
+  emails:
+    - you@work.example        # your work git identity (git config user.email)
+    - you@personal.example    # any other identity whose commits are "yours"
+
+defaults:
+  scan: auto                  # git repos -> reflog scan; loose folders -> fs-scan + content hash
+  role: develop               # default relationship to a repo (see roots[].role)
+
+# Trunk / integration branches define Axis 2 (maturity -> confidence tier).
+# Detected per-repo, never hardcoded; `extra` adds integration branches by glob.
+trunk:
+  detect: auto
+  extra:
+    - dev
+    - develop
+    - "release/*"
+    - "staging"
+
+# Scheduled consolidation (the daily librarian). See schedule.consolidate.toml.
+schedule:
+  consolidate: "daily@02:30"  # local time; runs score-journal -> ingest -> lint
+
+# Watched roots. A root may be a single repo, a parent of many repos (auto_discover_repos),
+# or a non-git folder of notes/docs/media (type: files).
+roots:
+  - path: ~/code/acme         # a parent folder containing one or more git repos
+    domain: acme
+    role: develop             # capture all branches, tier by maturity, drop others' review branches
+    auto_discover_repos: true # every .git under here becomes a git source
+    exclude:
+      - "**/dist/**"
+      - "**/*.lock"
+
+  # A non-git notes folder. Pre-process media into clean notes (e.g. via an external source-prep
+  # step) before dropping them here; the brain only indexes the resulting documents.
+  - path: ~/my-vault/notes    # often a subfolder of your external vault, so Obsidian sees both
+    domain: notes
+    type: files
+    include: ["**/*.md", "**/*.txt", "**/*.xlsx", "**/*.pdf"]
+    exclude: ["**/frames_*/**", "**/.obsidian/**"]
+
+  # Example of a follow-only upstream dependency (trunk-only capture):
+  # - path: ~/code/some-upstream-lib
+  #   domain: infra
+  #   role: follow             # trunk-only; non-trunk activity dropped at source
+
+# Claude Code conversation capture. A session is in-scope when its cwd is inside a watched root.
+conversations:
+  capture: true
+  in_scope_when: cwd_under_root
+
+# Scaling advisor (scripts/advisor.mjs) — flags when retrieval needs a vector sidecar / graphify.
+advisor:
+  vector_pages: 150
+  vector_tokens: 80000
+  index_lines: 400
+  low_hit_ratio: 0.3
+  low_hit_window: 50
+  graphify_repo_files: 5000
+  notify: true                # Telegram message when a threshold is crossed (needs the bot token)
+
+# Telegram bot (remote access) — scripts/telegram-bot.mjs.
+# The bot token comes from $TELEGRAM_BOT_TOKEN (secrets.env), never stored here.
+telegram:
+  engine: claude-code         # claude-code (headless `claude -p`) | codex (ChatGPT plan, no API key)
+  allowed_chat_ids: []        # learned at runtime: message the bot /start and add the id it prints

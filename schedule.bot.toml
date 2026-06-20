@@ -1,0 +1,24 @@
+# schedctl manifest — always-on Telegram bot.
+# Migrated from scripts/com.secondbrain.bot.plist.template (reuses the same Label).
+# Install: schedctl install --adopt --manifest schedule.bot.toml
+# The command keeps the original `bash -lc` login shell so nvm's node and the
+# codex/claude engine resolve exactly as before; the wrapper only cd's + loads env.
+schema_version = 1
+
+[job]
+label       = "com.secondbrain.bot"
+description = "Always-on Telegram bot (long-polls getUpdates)"
+command     = ["/bin/bash", "-lc", "exec node scripts/telegram-bot.mjs"]
+env_file    = "secrets.env"
+
+[schedule]
+kind    = "always_on"
+restart = "on_failure"
+
+[telegram]
+mode      = "poll"
+token_env = "TELEGRAM_BOT_TOKEN"
+
+[logs]
+stdout = "runtime/logs/tg-bot.out.log"
+stderr = "runtime/logs/tg-bot.err.log"

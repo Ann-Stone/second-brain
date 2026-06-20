@@ -1,0 +1,23 @@
+# Derived, per-machine cache — rebuilt from the markdown source of truth, never synced.
+runtime/
+
+# Per-machine deployment config — NEVER public. Copy the *.example templates and fill these in.
+#   .brain-vault       -> points at your private vault when it lives outside this repo
+#   brain.config.yaml  -> your watched roots + identity (see brain.config.example.yaml)
+#   secrets.env        -> tokens/keys (see secrets.env.example)
+.brain-vault
+brain.config.yaml
+secrets.env
+.env.local
+.claude/settings.local.json
+*.local.json
+
+# OS / editor junk
+.DS_Store
+*.swp
+node_modules/
+
+# In-place vault data (only when running with VAULT = the engine dir, i.e. no .brain-vault).
+# A configured vault lives outside this repo, so these never appear there. Listed so a fresh
+# in-place clone never accidentally commits real knowledge / evidence into the public engine.
+/raw/

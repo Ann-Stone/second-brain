@@ -1,0 +1,44 @@
+# llm.config.yaml — the swappable LLM seam.
+# Everything model-touching (ingest, query synthesis, transcript mining, vision/
+# transcription) routes through this. Everything else (git evidence, scoring, hashes,
+# storage) is model-INDEPENDENT, so adopters who don't use Claude can still run the brain.
+
+version: 1
+
+llm:
+  # provider: codex | claude-code | openai-compatible | ollama | litellm
+  # codex uses the ChatGPT plan (no API key); headless `claude -p` needs API billing.
+  provider: claude-code
+
+  # These apply to claude-code. Codex picks its model from its own config
+  # (~/.codex/config.toml) or `codex exec -m <model>`.
+  #
+  # Consolidation / synthesis — the strong model (scripts/daily.sh).
+  model: opus                # claude-code: strong model for consolidation / synthesis
+  effort: high               # reasoning effort: low|medium|high|xhigh|max
+
+  # Interactive query — balanced model (scripts/telegram-bot.mjs).
+  query_model: sonnet
+  query_effort: medium
+
+  # High-volume extraction — cheap model. Declarative for now: no LLM extraction path
+  # consumes this yet (scan-*.mjs are deterministic). Wired when one is added.
+  extract_model: haiku       # claude-code: cheap model for high-volume extraction
+
+  # Used only by openai-compatible / ollama / litellm providers:
+  api_base: ""               # e.g. http://localhost:11434/v1 (ollama) or an OpenRouter base
+  api_key_env: ""            # name of the env var holding the key, e.g. OPENAI_API_KEY
+
+  # Optional vision model for image OCR/caption (Phase 3.5). Falls back to local OCR
+  # when the active provider has no vision capability.
+  vision_model: ""           # "" = use `model` if it is vision-capable
+
+# Local, provider-independent transcription for audio/video (Phase 3.5).
+transcription:
+  engine: faster-whisper     # runs offline; never depends on `llm.provider`
+  model: base
+
+# Determinism aids for provenance answers (see AGENTS.md "answer determinism").
+synthesis:
+  temperature: 0.1           # low temp for evidence-bound synthesis
+  prefer_cached_pages: true  # reuse a crystallized page instead of re-deriving

@@ -1,0 +1,34 @@
+# domain_manifest.yaml — EXAMPLE domain (template). Copy this folder to domains/<your-domain>/
+# and edit. Declares HOW the repos in a domain relate (architectural intent). The repo LIST is
+# auto-discovered from brain.config.yaml (roots[].auto_discover_repos); this file adds the
+# human-curated relationships, shared layers, entrypoints, and canonical docs.
+
+domain: example
+title: "Example domain — a cluster of related repos"
+owner: you
+
+repos:
+  - name: web-app
+    role: app
+    note: "Main application."
+  - name: auth-sdk
+    role: shared
+    note: "Shared SDK consumed by the app."
+
+# Architectural relationships (weak, explicit, minimal — no everything-relates-to-everything).
+relationships:
+  - from: web-app
+    to: auth-sdk
+    type: depends_on
+    confidence: confirmed        # human-verified (vs. `inferred` from package.json)
+
+# High-value entrypoints the consolidation agent should prioritize when something changes.
+entrypoints:
+  - web-app/src
+
+# Canonical docs (Level-4 knowledge sources for this domain). Fill in real paths.
+important_docs: []
+
+operational:
+  default_branch: main
+  integration_branches: [dev]

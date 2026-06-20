@@ -1,0 +1,18 @@
+# gitleaks config for the second-brain vault.
+#
+# Keeps gitleaks' full built-in ruleset (~150 provider rules + entropy) AND adds detection for
+# the one secret type this repo actually uses — a Telegram bot token — which the default ruleset
+# does NOT cover as of gitleaks v8.30. Picked up automatically by `gitleaks` (and the
+# scripts/hooks/pre-commit hook) via the default config path: (target)/.gitleaks.toml.
+
+title = "second-brain gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "telegram-bot-token"
+description = "Telegram Bot API token (bot_id:secret)"
+# A bot id (6–12 digits), a colon, then a 34–36 char base64url secret. Specific enough that it
+# does not match ordinary "number:string" pairs, commit SHAs, or HH:MM:SS timestamps in the vault.
+regex = '''[0-9]{6,12}:[A-Za-z0-9_-]{34,36}'''

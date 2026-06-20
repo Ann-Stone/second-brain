@@ -1,0 +1,46 @@
+# .brainignore — paths the librarian must NEVER read into an LLM prompt.
+# Syntax = .gitignore globs. This protects secrets BEFORE they reach a model
+# (pre-commit scanners only protect the git remote, not the prompt window).
+# Applies to every watched root. Per-root extra ignores can live in brain.config.yaml.
+
+# --- secrets & credentials (never read) ---
+.env
+.env.*
+**/.env
+**/.env.*
+**/secrets/**
+**/*secret*
+**/*.pem
+**/*.key
+**/id_rsa*
+**/id_ed25519*
+**/*.p12
+**/*.keystore
+**/credentials*
+**/*.credentials
+**/service-account*.json
+**/*serviceaccount*.json
+**/.npmrc
+**/.netrc
+**/.aws/**
+**/.ssh/**
+
+# --- noise: generated / vendored / heavy ---
+**/node_modules/**
+**/vendor/**
+**/dist/**
+**/build/**
+**/.next/**
+**/.nuxt/**
+**/.output/**
+**/coverage/**
+**/*.min.js
+**/*.map
+**/.git/**
+**/.cache/**
+
+# --- lockfiles (rarely carry knowledge; keep the journal lean) ---
+**/package-lock.json
+**/pnpm-lock.yaml
+**/yarn.lock
+**/composer.lock

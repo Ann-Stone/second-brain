@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# pre-commit — block commits that contain secrets, using gitleaks.
+#
+# Opt-in (per machine):   git config core.hooksPath scripts/hooks
+# Bypass once (built-in):  git commit --no-verify
+#
+# Scans the STAGED diff content (not just specific filenames), so a secret pasted into ANY
+# file is caught — gitleaks' ~150 built-in rules + entropy detection do the matching. This
+# is the secret-scanning leg of the secrets-config skill's fail-safe checklist.
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  cat >&2 <<'EOF'
+pre-commit: gitleaks is not installed, but this repo's secret-scanning hook is enabled.
+  Install it:   brew install gitleaks        (macOS)   |   scoop install gitleaks   (Windows)
+  Or disable:   git config --unset core.hooksPath
+  Bypass once:  git commit --no-verify
+EOF
+  exit 1
+fi
+
+# gitleaks restructured its CLI at v8.19 (protect -> git/dir/stdin). Detect which layout the
+# installed binary uses and run the matching staged scan. --redact keeps any match out of the
+# terminal output; -v shows which rule/line fired. Exit code 1 from gitleaks = secrets found.
+subs="$(gitleaks help 2>&1 || true)"
+if printf '%s\n' "$subs" | grep -qE '^[[:space:]]*git[[:space:]]'; then
+  # v8.19+ : the git subcommand scans the staged index directly (`--staged` is documented
+  # "good for pre-commit") — git-aware, so unlike a piped diff it won't false-positive on a
+  # secret you are REMOVING, and it honours .gitleaksignore.
+  gitleaks git --staged --no-banner --redact -v
+elif printf '%s\n' "$subs" | grep -qE '^[[:space:]]*protect[[:space:]]'; then
+  # <= v8.18 : protect scans staged changes directly.
+  gitleaks protect --staged --redact -v
+else
+  echo "pre-commit: unrecognized gitleaks CLI layout; update scripts/hooks/pre-commit." >&2
+  exit 1
+fi

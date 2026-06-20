@@ -1,0 +1,26 @@
+# schedctl manifest — daily knowledge consolidation (02:30).
+# Migrated from scripts/com.secondbrain.consolidate.plist.template (same Label).
+# Install: schedctl install --adopt --manifest schedule.consolidate.toml
+# Non-login bash with the default PATH, matching the original plist exactly.
+# Sourcing secrets.env lets the advisor's Telegram notifications work under the
+# scheduler (mode = send; shares the bot's token, which doctor allows).
+schema_version = 1
+
+[job]
+label       = "com.secondbrain.consolidate"
+description = "Daily knowledge consolidation at 02:30; sends Telegram advisor alerts"
+command     = ["bash", "scripts/daily.sh", "--commit"]
+env_file    = "secrets.env"
+
+[schedule]
+kind   = "daily"
+hour   = 2
+minute = 30
+
+[telegram]
+mode      = "send"
+token_env = "TELEGRAM_BOT_TOKEN"
+
+[logs]
+stdout = "runtime/logs/consolidate.out.log"
+stderr = "runtime/logs/consolidate.err.log"
